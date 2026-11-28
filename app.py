@@ -1,4 +1,5 @@
 import base64
+import gc
 import os
 import time
 from pathlib import Path
@@ -29,10 +30,15 @@ SAMPLE_RECEIPTS = {
 }
 
 
-def encode_b64(img, quality: int = 90):
-    """Encode an OpenCV image array as a JPEG data URL."""
+def encode_b64(img, quality: int = 90, max_side: int = 1200):
+    """Downscale preview if needed and encode an OpenCV image as a JPEG data URL."""
     if img is None:
         return None
+    if max_side > 0:
+        h, w = img.shape[:2]
+        scale = min(1.0, max_side / max(h, w))
+        if scale < 1.0:
+            img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     ok, buf = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
     if not ok:
         return None
@@ -66,16 +72,23 @@ def build_response(image_bytes: bytes, save_to_db: bool = True) -> dict:
     blur_score = float(data["blur_score"])
     is_acceptable = blur_score >= BLUR_THRESHOLD
 
+    original_b64 = encode_b64(stages["original"], 85)
+    dewarped_b64 = encode_b64(stages["dewarped"], 90)
+    enhanced_b64 = encode_b64(stages["enhanced"], 92)
+    warped = bool(stages["warped"])
+    stages.clear()
+    gc.collect()
+
     return {
         "is_acceptable": is_acceptable,
         "blur_score": blur_score,
         "threshold": BLUR_THRESHOLD,
         "message": _status_message(is_acceptable, status, data),
-        "dewarp_success": bool(stages["warped"]),
+        "dewarp_success": warped,
         "latency_ms": latency_ms,
-        "original_base64": encode_b64(stages["original"], 85),
-        "dewarped_base64": encode_b64(stages["dewarped"], 90),
-        "enhanced_base64": encode_b64(stages["enhanced"], 92),
+        "original_base64": original_b64,
+        "dewarped_base64": dewarped_b64,
+        "enhanced_base64": enhanced_b64,
         "status": status,
         "digest": digest,
         "receipt": data,
@@ -141,5 +154,5 @@ def history():
 
 
 if __name__ == '__main__':
-    port = int(os.environ.get('PORT', 7860))
+    port = int(os.environ.get('PORT', 10000))
     app.run(host='0.0.0.0', port=port, threaded=False, load_dotenv=False)

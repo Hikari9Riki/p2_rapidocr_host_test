@@ -1,4 +1,5 @@
 """Local receipt ingestion. Monetary audits use integer sen."""
+import gc
 import hashlib
 import json
 import os
@@ -12,18 +13,27 @@ import numpy as np
 from layout_parser import parse_receipt_rows
 
 DB = Path(os.environ.get("DB_PATH", str(Path(__file__).with_name("ingestion.sqlite3"))))
+MAX_IMAGE_SIDE = int(os.environ.get("MAX_IMAGE_SIDE", "2000"))
+MAX_DET_SIDE = int(os.environ.get("MAX_DET_SIDE", "1440"))
 _ENGINE = None
 
 
 def _get_engine():
-    """Lazily initialize and reuse the RapidOCR engine within the process."""
+    """Lazily initialize and reuse a low-memory RapidOCR engine within the process."""
     global _ENGINE
     if _ENGINE is None:
         from rapidocr import RapidOCR
-        _ENGINE = RapidOCR(params={
-            "EngineConfig.onnxruntime.intra_op_num_threads": 2,
+        params = {
+            "Global.use_cls": False,
+            "Rec.rec_batch_num": 1,
+            "EngineConfig.onnxruntime.intra_op_num_threads": 1,
             "EngineConfig.onnxruntime.inter_op_num_threads": 1,
-        })
+            "EngineConfig.onnxruntime.enable_cpu_mem_arena": False,
+        }
+        if MAX_DET_SIDE > 0:
+            params["Det.limit_type"] = "max"
+            params["Det.limit_side_len"] = MAX_DET_SIDE
+        _ENGINE = RapidOCR(params=params)
     return _ENGINE
 
 
@@ -142,10 +152,17 @@ def extract_with_previews(image_bytes):
     image = cv2.imdecode(np.frombuffer(image_bytes, np.uint8), cv2.IMREAD_COLOR)
     if image is None:
         raise ValueError("Unreadable image")
+    if MAX_IMAGE_SIDE > 0:
+        h, w = image.shape[:2]
+        scale = min(1.0, MAX_IMAGE_SIDE / max(h, w))
+        if scale < 1.0:
+            image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     stages = prepare_with_stages(image)
     engine = _get_engine()
     result = engine(stages["enhanced"])
     boxes = [] if result.boxes is None else list(zip(result.boxes, result.txts, result.scores, strict=True))
+    del result
+    gc.collect()
     data = classify(boxes, stages["blur"])
     data.update(blur_score=round(stages["blur"], 2), dewarped=stages["warped"])
     return data, stages

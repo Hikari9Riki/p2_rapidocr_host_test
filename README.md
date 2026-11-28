@@ -1,40 +1,19 @@
----
-title: PocketLedger AI RapidOCR
-emoji: 🧾
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
-pinned: false
----
+# PocketLedger AI · RapidOCR v2 (Render Free Tier)
 
-# PocketLedger AI · RapidOCR v2 (Hugging Face Spaces)
+Standalone Docker deployment of PocketLedger AI Module 1 tuned for **Render's Free Web Service** (512 MB RAM, 0.1 vCPU, HTTPS out of the box) using **RapidOCR (ONNX Runtime)**, perspective dewarp + CLAHE preprocessing, layout-aware receipt parsing, integer-sen math verification, and SQLite ledger staging.
 
-Standalone Docker deployment of PocketLedger AI Module 1 using **RapidOCR (ONNX Runtime)**, perspective dewarp + CLAHE preprocessing, layout-aware receipt parsing, integer-sen math verification, and SQLite ledger staging.
+## Deploy on Render (Free, No Credit Card)
 
-## Deploy to Hugging Face Spaces
+1. Push the contents of `p2_rapidocr_host_test/` to a GitHub repository (make sure `Dockerfile`, `requirements.txt`, `render.yaml`, `app.py`, `pipeline.py`, `layout_parser.py`, `numbered_table.py`, `templates/`, and `samples/` are at the repo root—or set Render's **Root Directory** to `p2_rapidocr_host_test` if pushing the whole `FYP1` repo).
+2. In Render (`https://dashboard.render.com`), click **New + → Web Service** (or **Blueprint** to auto-read `render.yaml`).
+3. Select **Docker** as the Language/Runtime and choose the **Free** plan.
+4. Set **Health Check Path** to `/health` (configured automatically via `render.yaml`).
+5. Click **Deploy Web Service**.
 
-### Option 1: Upload Files in the Web UI
-1. Create a new Space on Hugging Face (`https://huggingface.co/new-space`).
-2. Select **Docker** (Blank template) as the Space SDK.
-3. Upload all files and folders in `p2_rapidocr_host_test/` (`Dockerfile`, `requirements.txt`, `README.md`, `app.py`, `pipeline.py`, `layout_parser.py`, `numbered_table.py`, `templates/`, `samples/`).
-4. Hugging Face builds the Docker image and exposes the HTTPS app on port `7860`.
-
-### Option 2: Git Push to a Space Repo
-```sh
-git clone https://huggingface.co/spaces/<YOUR_USERNAME>/<YOUR_SPACE_NAME>
-cp -r p2_rapidocr_host_test/* <YOUR_SPACE_NAME>/
-cd <YOUR_SPACE_NAME>
-git add .
-git commit -m "Deploy PocketLedger AI RapidOCR"
-git push
-```
-
-## Persistent Storage Note
-By default, `ingestion.sqlite3` is stored inside `/app` and resets when the container restarts. If you attach Hugging Face persistent storage (`/data`), set the Space environment variable:
-```
-DB_PATH=/data/ingestion.sqlite3
-```
+### Free-Tier Behavior Notes
+- **Cold Starts:** Free services spin down after 15 minutes of inactivity and take ~30–60s to wake on the next visit.
+- **512 MB RAM Tuning:** `pipeline.py` caps input images (`MAX_IMAGE_SIDE=2000`), detection side length (`MAX_DET_SIDE=1440`), disables the ONNX CPU memory arena, runs single-threaded recognition (`Rec.rec_batch_num=1`), and sets `MALLOC_ARENA_MAX=2`.
+- **Ephemeral SQLite:** `ingestion.sqlite3` resets whenever the container restarts or redeploys unless `DB_PATH` points to a persistent disk or external database.
 
 ## Local Run & Docker Test
 
@@ -46,6 +25,5 @@ FLASK_SKIP_DOTENV=1 python app.py
 Or build and run with Docker:
 ```sh
 docker build -t pocketledger-rapidocr .
-docker run --rm -p 7860:7860 pocketledger-rapidocr
+docker run --rm -p 10000:10000 --memory=512m pocketledger-rapidocr
 ```
-# p2_rapidocr_host_test

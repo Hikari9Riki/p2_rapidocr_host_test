@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: pocketledger-rapidocr
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      - key: MAX_IMAGE_SIDE
+        value: "2000"
+      - key: MAX_DET_SIDE
+        value: "1440"
