@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PocketLedger AI · RapidOCR v2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body:#F8FAFC; --bg-card:#fff; --primary:#2563EB; --primary-hover:#1D4ED8;
+      --primary-light:#EFF6FF; --text-dark:#0F172A; --text-muted:#64748B; --border:#E2E8F0;
+      --success-bg:#ECFDF5; --success-border:#A7F3D0; --success-text:#065F46;
+      --warn-bg:#FEF3C7; --warn-border:#FDE68A; --warn-text:#92400E;
+      --info-bg:#EFF6FF; --info-border:#BFDBFE; --info-text:#1E40AF;
+      --paper:#FFFEFA; --paper-border:#E5E0D5;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    body{font-family:'Inter',sans-serif;background:var(--bg-body);color:var(--text-dark);line-height:1.5;padding-bottom:40px}
+    .app{max-width:500px;margin:0 auto;background:#fff;min-height:100vh;box-shadow:0 0 25px rgba(0,0,0,.04)}
+    header{background:#0F172A;color:#fff;padding:20px}
+    .htop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+    .htitle{font-weight:700;font-size:1.15rem;display:flex;gap:8px;align-items:center}
+    .pill{font-size:.7rem;font-weight:600;text-transform:uppercase;padding:3px 8px;border-radius:999px;
+      background:rgba(37,99,235,.25);color:#93C5FD;border:1px solid rgba(147,197,253,.3)}
+    .pill-green{background:rgba(16,185,129,.2);color:#6EE7B7;border-color:rgba(110,231,183,.3)}
+    .hdesc{font-size:.8rem;color:#94A3B8}
+    main{padding:20px;display:flex;flex-direction:column;gap:16px}
+    .card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:18px;transition:border-color .15s, background .15s}
+    .card.drag-over{border-color:var(--primary);background:var(--primary-light)}
+    .ch{font-size:.95rem;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+    .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;border-radius:12px;
+      font-weight:600;font-size:.85rem;cursor:pointer;border:none;transition:.15s;font-family:inherit}
+    .btn:active{transform:scale(.98)}
+    .btn-cam{background:var(--primary);color:#fff;box-shadow:0 4px 10px rgba(37,99,235,.25)}
+    .btn-cam:hover{background:var(--primary-hover)}
+    .btn-up{background:#F1F5F9;color:var(--text-dark);border:1px solid #CBD5E1}
+    .btn-up:hover{background:#E2E8F0}
+    .bi{font-size:1.3rem}
+    .drop-hint{font-size:.72rem;color:var(--text-muted);text-align:center;margin-top:8px}
+    .samples{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:10px;margin-top:10px;border-top:1px dashed var(--border)}
+    .slabel{font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;margin-right:2px}
+    .bs{flex:1;min-width:68px;padding:7px 6px;font-size:.73rem;font-weight:600;border-radius:8px;background:#F8FAFC;
+      border:1px solid var(--border);cursor:pointer;font-family:inherit;color:var(--text-dark)}
+    .bs:hover{background:var(--primary-light);border-color:#BFDBFE;color:var(--primary)}
+    input[type=file]{display:none}
+    .loading{display:none;text-align:center;padding:24px}
+    .spin{width:38px;height:38px;border:3px solid #E2E8F0;border-top-color:var(--primary);
+      border-radius:50%;animation:s .8s linear infinite;margin:0 auto 12px}
+    @keyframes s{to{transform:rotate(360deg)}}
+    .results{display:none;flex-direction:column;gap:16px}
+    .banner{border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+    .banner.pass{background:var(--success-bg);border:1px solid var(--success-border);color:var(--success-text)}
+    .banner.fail{background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn-text)}
+    .banner.info{background:var(--info-bg);border:1px solid var(--info-border);color:var(--info-text)}
+    .bicon{font-size:1.25rem;line-height:1.2}
+    .btitle{font-weight:700;font-size:.88rem}
+    .bmsg{font-size:.78rem;opacity:.92}
+    .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .m{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+    .ml{font-size:.68rem;color:var(--text-muted);text-transform:uppercase;font-weight:600}
+    .mv{font-size:.95rem;font-weight:700}
+    .tabs{display:flex;gap:6px;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:8px;overflow-x:auto}
+    .tab{background:transparent;border:none;padding:6px 12px;font-weight:600;font-size:.78rem;
+      color:var(--text-muted);border-radius:8px;cursor:pointer;white-space:nowrap;font-family:inherit}
+    .tab.active{background:var(--primary);color:#fff}
+    .frame{background:#0F172A;border-radius:12px;overflow:hidden;display:flex;justify-content:center;
+      align-items:center;min-height:280px;max-height:460px}
+    .frame img{max-width:100%;max-height:460px;object-fit:contain;display:block}
+    .tab-note{font-size:.72rem;color:var(--text-muted);margin-top:6px;text-align:center;min-height:1em}
+    .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:600}
+    .badge.ok{background:var(--success-bg);color:var(--success-text);border:1px solid var(--success-border)}
+    .badge.warn{background:var(--warn-bg);color:var(--warn-text);border:1px solid var(--warn-border)}
+    .badge.info{background:var(--primary-light);color:var(--primary);border:1px solid #BFDBFE}
+
+    /* Digital Receipt Paper */
+    .receipt-paper{
+      background:var(--paper);
+      border:1px solid var(--paper-border);
+      border-radius:12px;
+      padding:18px 16px;
+      box-shadow:0 4px 14px rgba(15,23,42,.05);
+      position:relative;
+    }
+    .rp-head{text-align:center;padding-bottom:12px;border-bottom:1.5px dashed #CBD5E1}
+    .rp-merchant{font-size:1rem;font-weight:700;letter-spacing:.01em;color:var(--text-dark)}
+    .rp-addr{font-size:.74rem;color:var(--text-muted);margin-top:3px;line-height:1.35}
+    .rp-ssm{font-size:.72rem;color:var(--text-muted);margin-top:4px;font-family:'JetBrains Mono',monospace}
+    .rp-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0;border-bottom:1.5px dashed #CBD5E1;font-size:.76rem}
+    .rp-meta-item{display:flex;flex-direction:column}
+    .rp-meta-item.right{text-align:right}
+    .rp-meta-label{font-size:.66rem;text-transform:uppercase;color:var(--text-muted);font-weight:600;letter-spacing:.03em}
+    .rp-meta-val{font-weight:600;color:var(--text-dark);font-family:'JetBrains Mono',monospace;font-size:.75rem;word-break:break-word}
+    .rp-items{width:100%;border-collapse:collapse;margin:8px 0;font-size:.79rem}
+    .rp-items th{text-align:left;color:var(--text-muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;
+      font-weight:600;padding:6px 0;border-bottom:1px solid var(--paper-border)}
+    .rp-items td{padding:7px 0;border-bottom:1px dashed #E2E8F0;vertical-align:top}
+    .rp-items tr:last-child td{border-bottom:none}
+    .rp-items th:last-child,.rp-items td:last-child{text-align:right;font-family:'JetBrains Mono',monospace;white-space:nowrap;padding-left:10px}
+    .rp-item-sub{font-size:.69rem;color:var(--text-muted);margin-top:2px;font-family:'JetBrains Mono',monospace}
+    .rp-totals{border-top:1.5px dashed #CBD5E1;padding-top:10px;margin-top:4px;display:flex;flex-direction:column;gap:5px}
+    .rp-row{display:flex;justify-content:space-between;align-items:baseline;font-size:.78rem}
+    .rp-row-label{color:var(--text-muted);font-weight:500}
+    .rp-row-val{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--text-dark)}
+    .rp-total-row{margin-top:4px;padding-top:8px;border-top:1.5px solid #CBD5E1;display:flex;justify-content:space-between;align-items:baseline}
+    .rp-total-label{font-weight:700;font-size:.9rem;color:var(--text-dark)}
+    .rp-total-val{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.1rem;color:var(--primary)}
+    .rp-audit{border-top:1.5px dashed #CBD5E1;margin-top:12px;padding-top:10px;display:flex;flex-direction:column;gap:6px}
+    .rp-flags{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+    .flag-pill{font-size:.66rem;font-weight:600;padding:2px 6px;border-radius:6px;background:var(--warn-bg);color:var(--warn-text);border:1px solid var(--warn-border);font-family:'JetBrains Mono',monospace}
+
+    /* Details / Raw views */
+    .raw-details{margin-top:10px;font-size:.74rem;color:var(--text-muted)}
+    .raw-details summary{cursor:pointer;font-weight:600;padding:4px 0;user-select:none}
+    .raw-pre{margin-top:6px;padding:10px;background:#F8FAFC;border:1px solid var(--border);border-radius:8px;
+      white-space:pre-wrap;word-break:break-word;font-family:'JetBrains Mono',monospace;font-size:.71rem;max-height:240px;overflow:auto;color:var(--text-dark)}
+    .btn-mini{padding:4px 10px;font-size:.7rem;font-weight:600;border-radius:6px;border:1px solid var(--border);
+      background:#fff;cursor:pointer;color:var(--text-dark);font-family:inherit}
+    .btn-mini:hover{background:#F1F5F9}
+
+    /* History list */
+    .history-list{display:flex;flex-direction:column;gap:8px}
+    .hist-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;
+      border:1px solid var(--border);border-radius:12px;background:#F8FAFC;cursor:pointer;text-align:left;width:100%;font-family:inherit}
+    .hist-item:hover{border-color:#BFDBFE;background:var(--primary-light)}
+    .hist-left{min-width:0}
+    .hist-name{font-size:.82rem;font-weight:600;color:var(--text-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .hist-sub{font-size:.71rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace}
+    .hist-total{font-size:.85rem;font-weight:700;color:var(--primary);font-family:'JetBrains Mono',monospace;white-space:nowrap}
+
+    /* Camera Modal */
+    .modal-backdrop{display:none;position:fixed;inset:0;background:rgba(15,23,42,.82);z-index:50;
+      align-items:center;justify-content:center;padding:16px}
+    .modal-backdrop.open{display:flex}
+    .modal{background:#0F172A;color:#fff;border-radius:16px;width:100%;max-width:460px;overflow:hidden;
+      border:1px solid rgba(148,163,184,.25);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+    .modal-head{padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(148,163,184,.2)}
+    .modal-title{font-weight:700;font-size:.92rem}
+    .modal-video-wrap{background:#000;position:relative;display:flex;justify-content:center;align-items:center;min-height:280px;max-height:60vh}
+    .modal-video-wrap video{width:100%;max-height:60vh;object-fit:cover;display:block}
+    .modal-actions{padding:14px 16px;display:flex;gap:8px;flex-wrap:wrap}
+    .mbtn{flex:1;min-width:110px;padding:11px 12px;border-radius:10px;font-weight:600;font-size:.82rem;cursor:pointer;border:none;font-family:inherit}
+    .mbtn-primary{background:var(--primary);color:#fff}
+    .mbtn-secondary{background:#1E293B;color:#E2E8F0;border:1px solid #334155}
+    .mbtn-cancel{background:transparent;color:#94A3B8;border:1px solid #334155;flex:0 0 auto;min-width:80px}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="htop">
+      <div class="htitle"><span>PocketLedger AI</span><span class="pill">Module 1 · Live</span></div>
+      <div class="pill pill-green">RapidOCR v2</div>
+    </div>
+    <p class="hdesc">Local Perspective Dewarp · RapidOCR ONNX · Math Audit &amp; Ledger Staging</p>
+  </header>
+
+  <main>
+    <section id="scanCard" class="card">
+      <h2 class="ch">Scan Receipt</h2>
+      <div class="btns">
+        <button type="button" id="takePhotoBtn" class="btn btn-cam"><span class="bi">📷</span>Take Photo</button>
+        <input type="file" id="cameraInput" accept="image/*" capture="environment">
+        <label for="fileInput" class="btn btn-up"><span class="bi">🖼️</span>Upload Image</label>
+        <input type="file" id="fileInput" accept="image/*">
+      </div>
+      <div class="drop-hint">Or drag &amp; drop a receipt image anywhere on this card</div>
+      <div class="samples">
+        <span class="slabel">Test:</span>
+        <button type="button" class="bs" onclick="loadSample('darda')">Darda</button>
+        <button type="button" class="bs" onclick="loadSample('cheffaez')">Chef Faez</button>
+        <button type="button" class="bs" onclick="loadSample('marleys')">Marley's</button>
+        <button type="button" class="bs" onclick="loadSample('ecoshop')">Eco-Shop</button>
+        <button type="button" class="bs" onclick="loadSample('giant')">Giant</button>
+      </div>
+    </section>
+
+    <section id="loading" class="card loading">
+      <div class="spin"></div>
+      <div style="font-weight:600;font-size:.88rem">Running local RapidOCR extraction…</div>
+      <div style="font-size:.75rem;color:var(--text-muted)">Perspective Dewarp &amp; CLAHE · RapidOCR ONNX · Integer-Sen Math Audit</div>
+    </section>
+
+    <section id="results" class="results">
+      <div id="banner" class="banner pass">
+        <span id="bicon" class="bicon">✓</span>
+        <div>
+          <div id="btitle" class="btitle">Ready</div>
+          <div id="bmsg" class="bmsg"></div>
+        </div>
+      </div>
+
+      <div id="metricsRow" class="metrics">
+        <div class="m"><div class="ml">Sharpness</div><div id="mSharp" class="mv">--</div></div>
+        <div class="m"><div class="ml">Dewarp</div><div id="mDewarp" class="mv">--</div></div>
+        <div class="m"><div class="ml">Latency</div><div id="mLat" class="mv">-- ms</div></div>
+      </div>
+
+      <div id="previewCard" class="card" style="padding:14px">
+        <div class="tabs">
+          <button type="button" class="tab active" data-tab="enhanced">Enhanced</button>
+          <button type="button" class="tab" data-tab="dewarped">Dewarped</button>
+          <button type="button" class="tab" data-tab="original">Original</button>
+        </div>
+        <div class="frame"><img id="preview" alt="Receipt preview"></div>
+        <div id="tabNote" class="tab-note"></div>
+      </div>
+
+      <section class="card" id="receiptCard" style="padding:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <h3 style="font-size:.95rem;font-weight:700">Extracted Receipt</h3>
+            <span class="badge info">RapidOCR</span>
+          </div>
+          <span id="statusBadge" class="badge info"></span>
+        </div>
+        <div id="receiptBody"></div>
+      </section>
+    </section>
+
+    <section class="card" style="padding:16px">
+      <div class="ch" style="margin-bottom:10px">
+        <span>Saved Staging Ledger</span>
+        <button type="button" class="btn-mini" onclick="loadHistory()">Refresh</button>
+      </div>
+      <div id="historyBody" class="history-list">
+        <div style="font-size:.78rem;color:var(--text-muted)">Loading saved scans…</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Live Camera Viewfinder Modal -->
+<div id="cameraModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="camModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <span id="camModalTitle" class="modal-title">Camera Capture</span>
+      <button type="button" class="btn-mini" style="background:#1E293B;color:#E2E8F0;border-color:#334155" onclick="closeCameraModal()">✕</button>
+    </div>
+    <div class="modal-video-wrap">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <canvas id="camCanvas" style="display:none"></canvas>
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="captureBtn" class="mbtn mbtn-primary">📸 Capture Receipt</button>
+      <button type="button" id="fallbackFileCamBtn" class="mbtn mbtn-secondary">Device Camera</button>
+      <button type="button" id="cancelCamBtn" class="mbtn mbtn-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let current = null;
+let camStream = null;
+let historyItems = [];
+
+function esc(val) {
+  if (val === null || val === undefined) return '';
+  return String(val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function fmtMoney(val, showDash = false) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) {
+    return showDash ? '—' : '0.00';
+  }
+  return Number(val).toFixed(2);
+}
+
+function fmtDate(isoStr) {
+  if (!isoStr) return '—';
+  return String(isoStr).replace('T', ' ').slice(0, 16);
+}
+
+document.getElementById('cameraInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (file) uploadFile(file);
+});
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (file) uploadFile(file);
+});
+
+// Drag & Drop support on Scan Card
+const scanCard = document.getElementById('scanCard');
+['dragenter', 'dragover'].forEach(ev => {
+  scanCard.addEventListener(ev, e => {
+    e.preventDefault();
+    scanCard.classList.add('drag-over');
+  });
+});
+['dragleave', 'drop'].forEach(ev => {
+  scanCard.addEventListener(ev, e => {
+    e.preventDefault();
+    scanCard.classList.remove('drag-over');
+  });
+});
+scanCard.addEventListener('drop', e => {
+  const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (file) uploadFile(file);
+});
+
+// Live camera capture with graceful fallback to native file/camera input
+document.getElementById('takePhotoBtn').addEventListener('click', openCameraModal);
+document.getElementById('cancelCamBtn').addEventListener('click', closeCameraModal);
+document.getElementById('fallbackFileCamBtn').addEventListener('click', () => {
+  closeCameraModal();
+  document.getElementById('cameraInput').click();
+});
+document.getElementById('captureBtn').addEventListener('click', captureFromVideo);
+
+async function openCameraModal() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.getElementById('cameraInput').click();
+    return;
+  }
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    const video = document.getElementById('camVideo');
+    video.srcObject = camStream;
+    document.getElementById('cameraModal').classList.add('open');
+  } catch (err) {
+    // Permission denied or plain HTTP origin without camera access -> fall back to file picker
+    document.getElementById('cameraInput').click();
+  }
+}
+
+function closeCameraModal() {
+  document.getElementById('cameraModal').classList.remove('open');
+  if (camStream) {
+    camStream.getTracks().forEach(t => t.stop());
+    camStream = null;
+  }
+  document.getElementById('camVideo').srcObject = null;
+}
+
+function captureFromVideo() {
+  const video = document.getElementById('camVideo');
+  if (!video.videoWidth || !video.videoHeight) return;
+  const canvas = document.getElementById('camCanvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  closeCameraModal();
+  canvas.toBlob(blob => {
+    if (blob) {
+      const file = new File([blob], `camera_${Date.now()}.jpg`, { type: 'image/jpeg' });
+      uploadFile(file);
+    }
+  }, 'image/jpeg', 0.92);
+}
+
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  showTab(b.dataset.tab);
+}));
+
+async function uploadFile(file) {
+  showLoading(true);
+  const fd = new FormData();
+  fd.append('image', file);
+  try {
+    const r = await fetch('/process', { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || r.statusText);
+    render(data);
+    loadHistory();
+  } catch (err) {
+    alert('Error: ' + err.message);
+    showLoading(false);
+  }
+}
+
+async function loadSample(sampleId) {
+  showLoading(true);
+  try {
+    const r = await fetch('/sample?id=' + encodeURIComponent(sampleId));
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || r.statusText);
+    render(data);
+  } catch (err) {
+    alert('Error: ' + err.message);
+    showLoading(false);
+  }
+}
+
+function showLoading(on) {
+  document.getElementById('loading').style.display = on ? 'block' : 'none';
+  if (on) document.getElementById('results').style.display = 'none';
+}
+
+function render(data, opts = { isHistory: false }) {
+  current = data;
+  document.getElementById('loading').style.display = 'none';
+  const box = document.getElementById('results');
+  box.style.display = 'flex';
+
+  const receipt = data.receipt || {};
+  const audit = receipt.audit || {};
+  const status = data.status || 'Saved';
+
+  // Banner styling
+  const banner = document.getElementById('banner');
+  const bicon = document.getElementById('bicon');
+  const btitle = document.getElementById('btitle');
+  const bmsg = document.getElementById('bmsg');
+
+  if (status === 'Receipt already exists') {
+    banner.className = 'banner info';
+    bicon.textContent = 'ℹ';
+    btitle.textContent = 'Receipt Already Exists';
+  } else if (data.is_acceptable && audit.passed && status !== 'Review required') {
+    banner.className = 'banner pass';
+    bicon.textContent = '✓';
+    btitle.textContent = status === 'Sample preview' ? 'Sample Preview — Verified' : 'Receipt Saved';
+  } else {
+    banner.className = 'banner fail';
+    bicon.textContent = '⚠';
+    if (!data.is_acceptable) {
+      btitle.textContent = 'Blurry — Retake Recommended';
+    } else if (status === 'Sample preview') {
+      btitle.textContent = 'Sample Preview — Review Needed';
+    } else {
+      btitle.textContent = 'Review Required';
+    }
+  }
+  bmsg.textContent = data.message || '';
+
+  // Metrics & image preview visibility (hidden for saved DB history records)
+  const metricsRow = document.getElementById('metricsRow');
+  const previewCard = document.getElementById('previewCard');
+  if (opts.isHistory) {
+    metricsRow.style.display = 'none';
+    previewCard.style.display = 'none';
+  } else {
+    metricsRow.style.display = 'grid';
+    previewCard.style.display = 'block';
+    document.getElementById('mSharp').textContent = Number(data.blur_score || 0).toFixed(1);
+    document.getElementById('mDewarp').textContent = data.dewarp_success ? 'Flattened' : 'Skipped';
+    document.getElementById('mLat').textContent = (data.latency_ms ?? '--') + ' ms';
+
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelector('.tab[data-tab="enhanced"]').classList.add('active');
+    showTab('enhanced');
+  }
+
+  renderReceiptForm(data);
+  box.scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderReceiptForm(data) {
+  const body = document.getElementById('receiptBody');
+  const statusBadge = document.getElementById('statusBadge');
+  const r = data.receipt || {};
+  const h = r.header || {};
+  const s = r.summary || {};
+  const audit = r.audit || {};
+  const items = r.items || [];
+  const rawRows = r.raw_rows || [];
+  const status = data.status || 'Unknown';
+
+  statusBadge.textContent = status;
+  if (status === 'Saved') {
+    statusBadge.className = 'badge ok';
+  } else if (status === 'Review required') {
+    statusBadge.className = 'badge warn';
+  } else {
+    statusBadge.className = 'badge info';
+  }
+
+  const itemsHtml = items.length
+    ? items.map(it => {
+        const qty = it.quantity ?? 1;
+        const unit = fmtMoney(it.unit_price);
+        const skuLine = it.sku ? `SKU ${esc(it.sku)} · ` : '';
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:600;color:var(--text-dark)">${esc(it.raw_text || 'Unnamed item')}</div>
+              <div class="rp-item-sub">${skuLine}${esc(qty)} × RM ${unit}</div>
+            </td>
+            <td>RM ${fmtMoney(it.total_price)}</td>
+          </tr>
+        `;
+      }).join('')
+    : '<tr><td colspan="2" style="color:var(--text-muted);text-align:center;padding:12px 0">No readable line items detected</td></tr>';
+
+  // Summary breakdown rows
+  const extraRows = [];
+  if (s.subtotal !== null && s.subtotal !== undefined) {
+    extraRows.push(`<div class="rp-row"><span class="rp-row-label">Subtotal</span><span class="rp-row-val">RM ${fmtMoney(s.subtotal)}</span></div>`);
+  }
+  if (s.service) {
+    extraRows.push(`<div class="rp-row"><span class="rp-row-label">Service Charge</span><span class="rp-row-val">RM ${fmtMoney(s.service)}</span></div>`);
+  }
+  if (s.discount) {
+    extraRows.push(`<div class="rp-row"><span class="rp-row-label">Discount</span><span class="rp-row-val">RM ${fmtMoney(s.discount)}</span></div>`);
+  }
+  if (s.tax !== null && s.tax !== undefined) {
+    extraRows.push(`<div class="rp-row"><span class="rp-row-label">SST / Tax</span><span class="rp-row-val">RM ${fmtMoney(s.tax)}</span></div>`);
+  }
+  if (s.rounding) {
+    extraRows.push(`<div class="rp-row"><span class="rp-row-label">Rounding</span><span class="rp-row-val">RM ${fmtMoney(s.rounding)}</span></div>`);
+  }
+
+  const paymentRows = [];
+  if (s.cash_paid !== null && s.cash_paid !== undefined) {
+    paymentRows.push(`<div class="rp-row"><span class="rp-row-label">Cash Paid</span><span class="rp-row-val">RM ${fmtMoney(s.cash_paid)}</span></div>`);
+  }
+  if (s.change !== null && s.change !== undefined) {
+    paymentRows.push(`<div class="rp-row"><span class="rp-row-label">Change</span><span class="rp-row-val">RM ${fmtMoney(s.change)}</span></div>`);
+  }
+
+  const totalDisplay = (s.total !== null && s.total !== undefined)
+    ? `RM ${fmtMoney(s.total)}`
+    : 'Not detected';
+
+  const confPct = Math.round((audit.confidence || 0) * 100);
+  let auditBadge = '';
+  if (audit.passed) {
+    auditBadge = `<span class="badge ok">✓ Math Verified (${confPct}%)</span>`;
+  } else {
+    const exp = fmtMoney(audit.expected_total);
+    let diffText = '';
+    if (s.total !== null && s.total !== undefined && audit.expected_total !== undefined) {
+      const diff = Math.abs(Number(s.total) - Number(audit.expected_total)).toFixed(2);
+      diffText = ` · Diff RM ${diff}`;
+    }
+    auditBadge = `<span class="badge warn">⚠ Expected RM ${exp}${diffText}</span>`;
+  }
+
+  const flags = audit.flags || [];
+  const flagsHtml = flags.length
+    ? `<div class="rp-row" style="align-items:flex-start">
+         <span class="rp-row-label">Audit Flags</span>
+         <div class="rp-flags">${flags.map(f => `<span class="flag-pill">${esc(f)}</span>`).join('')}</div>
+       </div>`
+    : '';
+
+  const shortDigest = data.digest ? `${esc(data.digest.slice(0, 12))}…` : '—';
+  const rawRowsText = rawRows.length ? rawRows.join('\n') : '(none)';
+  const rawJsonText = JSON.stringify(r, null, 2);
+
+  body.innerHTML = `
+    <div class="receipt-paper">
+      <div class="rp-head">
+        <div class="rp-merchant">${esc(h.company_name || 'Unknown Merchant')}</div>
+        ${h.address ? `<div class="rp-addr">${esc(h.address)}</div>` : ''}
+        ${h.ssm_no ? `<div class="rp-ssm">SSM / Reg: ${esc(h.ssm_no)}</div>` : ''}
+      </div>
+
+      <div class="rp-meta">
+        <div class="rp-meta-item">
+          <span class="rp-meta-label">Date &amp; Time</span>
+          <span class="rp-meta-val">${esc(fmtDate(h.date))}</span>
+        </div>
+        <div class="rp-meta-item right">
+          <span class="rp-meta-label">Invoice / Receipt No</span>
+          <span class="rp-meta-val">${esc(h.invoice_id || '—')}</span>
+        </div>
+      </div>
+
+      <table class="rp-items">
+        <thead><tr><th>Item</th><th>Amount</th></tr></thead>
+        <tbody>${itemsHtml}</tbody>
+      </table>
+
+      <div class="rp-totals">
+        ${extraRows.join('')}
+        <div class="rp-total-row">
+          <span class="rp-total-label">TOTAL</span>
+          <span class="rp-total-val">${esc(totalDisplay)}</span>
+        </div>
+        ${paymentRows.join('')}
+      </div>
+
+      <div class="rp-audit">
+        <div class="rp-row">
+          <span class="rp-row-label">Math Reconciliation</span>
+          <span>${auditBadge}</span>
+        </div>
+        ${flagsHtml}
+        <div class="rp-row">
+          <span class="rp-row-label">Dedup Hash</span>
+          <span class="rp-row-val" title="${esc(data.digest || '')}">${shortDigest}</span>
+        </div>
+      </div>
+    </div>
+
+    <details class="raw-details">
+      <summary>View Raw OCR Rows (${rawRows.length})</summary>
+      <pre class="raw-pre">${esc(rawRowsText)}</pre>
+    </details>
+
+    <details class="raw-details">
+      <summary>View Raw JSON</summary>
+      <div style="margin-top:6px;display:flex;justify-content:flex-end">
+        <button type="button" class="btn-mini" onclick="copyReceiptJson(this)">Copy JSON</button>
+      </div>
+      <pre class="raw-pre">${esc(rawJsonText)}</pre>
+    </details>
+  `;
+}
+
+function copyReceiptJson(btn) {
+  if (!current || !current.receipt) return;
+  const text = JSON.stringify(current.receipt, null, 2);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = orig; }, 1200);
+    });
+  }
+}
+
+function showTab(name) {
+  if (!current) return;
+  const map = {
+    enhanced: current.enhanced_base64,
+    dewarped: current.dewarped_base64,
+    original: current.original_base64,
+  };
+  const img = document.getElementById('preview');
+  const note = document.getElementById('tabNote');
+  const src = map[name];
+  if (!src && name === 'dewarped') {
+    img.src = current.original_base64 || '';
+    note.textContent = 'Receipt edges filled the frame or were flat — showing original image.';
+  } else {
+    img.src = src || current.original_base64 || '';
+    note.textContent = '';
+  }
+}
+
+async function loadHistory() {
+  const container = document.getElementById('historyBody');
+  try {
+    const r = await fetch('/history');
+    const data = await r.json();
+    historyItems = data.scans || [];
+    if (!historyItems.length) {
+      container.innerHTML = '<div style="font-size:.78rem;color:var(--text-muted)">No verified receipts saved yet.</div>';
+      return;
+    }
+    container.innerHTML = historyItems.map((item, idx) => {
+      const rec = item.receipt || {};
+      const h = rec.header || {};
+      const s = rec.summary || {};
+      const merchant = h.company_name || 'Unknown Merchant';
+      const dateStr = fmtDate(h.date);
+      const invStr = item.invoice || h.invoice_id || 'No Invoice';
+      const totalStr = s.total !== null && s.total !== undefined ? `RM ${fmtMoney(s.total)}` : '—';
+      return `
+        <button type="button" class="hist-item" onclick="viewHistoryItem(${idx})">
+          <div class="hist-left">
+            <div class="hist-name">${esc(merchant)}</div>
+            <div class="hist-sub">${esc(dateStr)} · ${esc(invStr)}</div>
+          </div>
+          <div class="hist-total">${esc(totalStr)}</div>
+        </button>
+      `;
+    }).join('');
+  } catch (err) {
+    container.innerHTML = '<div style="font-size:.78rem;color:var(--text-muted)">Could not load staging history.</div>';
+  }
+}
+
+function viewHistoryItem(idx) {
+  const item = historyItems[idx];
+  if (!item) return;
+  const rec = item.receipt || {};
+  const blurScore = Number(rec.blur_score || 0);
+  render({
+    is_acceptable: blurScore >= 60,
+    blur_score: blurScore,
+    threshold: 60.0,
+    message: 'Loaded saved receipt record from local staging ledger (ingestion.sqlite3).',
+    dewarp_success: Boolean(rec.dewarped),
+    latency_ms: null,
+    status: 'Saved',
+    digest: item.digest,
+    receipt: rec,
+  }, { isHistory: true });
+}
+
+loadHistory();
+</script>
+</body>
+</html>

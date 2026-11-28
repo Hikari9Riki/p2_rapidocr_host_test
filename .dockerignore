@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+p2_rapidocr/
+*.sqlite3
+*.log
+.DS_Store
+.env
